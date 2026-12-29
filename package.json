@@ -1,0 +1,25 @@
+{
+  "name": "testesss-3d-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "remotion render src/index.tsx Short"
+  },
+  "dependencies": {
+    "@react-three/fiber": "8.18.0",
+    "@remotion/three": "4.0.409",
+    "@remotion/cli": "4.0.409",
+    "@remotion/renderer": "4.0.409",
+    "@remotion/bundler": "4.0.409",
+    "remotion": "4.0.409",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.179.1",
+    "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.24",
+    "@types/three": "0.179.0",
+    "typescript": "5.8.3"
+  }
+}

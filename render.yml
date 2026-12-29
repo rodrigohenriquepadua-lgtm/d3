@@ -1,0 +1,80 @@
+name: Renderizar vídeo 3D
+
+on:
+  workflow_dispatch:
+    inputs:
+      historia:
+        description: Nome da pasta em historias/
+        default: pesca-maravilhosa
+        required: true
+  push:
+    paths:
+      - 'historias/**'
+      - 'renderer3d/**'
+      - 'prepare_3d.py'
+      - '.github/workflows/render.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev pkg-config fontconfig libgl1-mesa-dri libegl1 libgles2
+          pip install -r requirements.txt
+          mkdir -p ~/.local/share/fonts
+          cp fonts/*.ttf ~/.local/share/fonts/
+          fc-cache -f
+
+      - name: Instalar dependências do renderizador 3D
+        working-directory: renderer3d
+        run: npm install
+
+      - name: Preparar e renderizar histórias
+        env:
+          HISTORIA: ${{ inputs.historia }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          if [ -n "$HISTORIA" ]; then
+            lista="$HISTORIA"
+          else
+            mudou=$(git diff --name-only "$ANTES" "$GITHUB_SHA" -- historias/ 2>/dev/null || true)
+            if [ -z "$mudou" ]; then
+              mudou=$(git ls-files 'historias/*/cenas.yaml')
+            fi
+            lista=$(echo "$mudou" | sed -n 's#^historias/\([^/]*\)/cenas.yaml$#\1#p' | sort -u)
+          fi
+          test -n "$lista"
+          for h in $lista; do
+            [ -f "historias/$h/cenas.yaml" ] || continue
+            python prepare_3d.py "$h"
+            (cd renderer3d && npx remotion render src/index.tsx Short "../saida/$h/$h.mp4" \
+              --props="{\"story\":\"$h\"}" --codec h264 --crf 16 --scale 1 --gl=angle --concurrency=2)
+          done
+
+      - name: Guardar vídeo e áudio
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            saida/**/*.mp4
+            saida/**/*.wav
+          if-no-files-found: error

@@ -1,0 +1,8 @@
+saida/
+__pycache__/
+*.pyc
+
+renderer3d/node_modules/
+renderer3d/public/data/*.json
+renderer3d/public/data/*.wav
+renderer3d/.remotion/
